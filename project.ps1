@@ -21,10 +21,13 @@ function Build-Project {
     New-Item -Force -ItemType Directory $classes,$generated,(Split-Path $tool) | Out-Null
     if (!(Test-Path $tool)) {
         $url = 'https://repo.maven.apache.org/maven2/net/java/dev/javacc/javacc/7.0.13/javacc-7.0.13.jar'
-        Invoke-WebRequest -UseBasicParsing $url -OutFile $tool
+        (New-Object Net.WebClient).DownloadFile($url, $tool)
     }
     $expected = 'A4EA46021EC567D89CA305763EEDF738BA8A63601445E1AAD08A329A6554502A'
-    if ((Get-FileHash $tool).Hash -ne $expected) { throw 'Invalid JavaCC checksum.' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $digest = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($tool))).Replace('-', '') }
+    finally { $sha.Dispose() }
+    if ($digest -ne $expected) { throw 'Invalid JavaCC checksum.' }
     & $java -cp $tool javacc "-OUTPUT_DIRECTORY=$generated" "$project/src/ConfigParser.jj"
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $sources = (Get-ChildItem "$generated/*.java","$project/src/*.java").FullName

@@ -1,4 +1,4 @@
-options { STATIC = false; }
+options { STATIC = false; UNICODE_INPUT = true; }
 PARSER_BEGIN(ConfigParser)
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -79,9 +79,10 @@ Object dictionary() :
 Object operand() :
 { Object item; Token key; }
 {
-    ( LOOKAHEAD(<BEGIN> (name())? (":=" | <END>)) item=dictionary()
+    ( LOOKAHEAD(<BEGIN> (name() ":=" | <END>)) item=dictionary()
     | key=name() { item=resolve(key); }
-    | item=value() ) { return item; }
+    | key=<NUMBER> { item = new BigInteger(key.image); }
+    | item=array() | item=expression() ) { return item; }
 }
 
 Object expression() :
