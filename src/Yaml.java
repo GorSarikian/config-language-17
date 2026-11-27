@@ -2,7 +2,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 
-/** Writes YAML flow collections. Identifier keys always use single quotes. */
 final class Yaml {
     private Yaml() {}
 

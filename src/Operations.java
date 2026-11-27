@@ -2,7 +2,6 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Evaluates binary operators with type checks at the source location. */
 final class Operations {
     private Operations() {}
 

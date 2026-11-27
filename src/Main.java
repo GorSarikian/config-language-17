@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
-/** Reads a configuration from standard input and writes a UTF-8 YAML file. */
 public final class Main {
     private static final int ARGUMENT_COUNT = 2;
     private static final int FAILURE = 1;

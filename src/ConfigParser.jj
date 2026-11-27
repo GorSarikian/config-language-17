@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Parses variant 17 and resolves constants in declaration order. */
 public class ConfigParser {
     private final Map<String, Object> constants = new LinkedHashMap<>();
 

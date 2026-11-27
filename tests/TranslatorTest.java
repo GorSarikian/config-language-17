@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Regression tests for grammar, evaluation, diagnostics and both complete examples. */
 public final class TranslatorTest {
     private TranslatorTest() {}
 
