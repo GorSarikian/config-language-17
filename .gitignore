@@ -1,0 +1,9 @@
+build/
+*.class
+*.jar
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
