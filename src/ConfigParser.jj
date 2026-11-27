@@ -1,0 +1,92 @@
+options { STATIC = false; }
+PARSER_BEGIN(ConfigParser)
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Parses variant 17 and resolves constants in declaration order. */
+public class ConfigParser {
+    private final Map<String, Object> constants = new LinkedHashMap<>();
+
+    static ParseException error(Token token, String reason) {
+        return new ParseException(token.beginLine + ":" + token.beginColumn + ": " + reason);
+    }
+
+    private void insert(Map<String, Object> entries, Token name, Object value) throws ParseException {
+        if (entries.putIfAbsent(name.image, value) != null) {
+            throw error(name, "Repeated name: " + name.image);
+        }
+    }
+
+    private Object resolve(Token name) throws ParseException {
+        if (!constants.containsKey(name.image)) {
+            throw error(name, "Unknown constant: " + name.image);
+        }
+        return constants.get(name.image);
+    }
+}
+PARSER_END(ConfigParser)
+
+SKIP : { " " | "\t" | "\r" | "\n" | "\uFEFF" }
+MORE : { "{{!" : COMMENT }
+<COMMENT> SKIP : { "}}" : DEFAULT }
+<COMMENT> MORE : { < ~[] > }
+
+TOKEN : {
+    < BEGIN: "begin" > | < END: "end" > | < MOD: "mod" > | < CONCAT: "concat" >
+  | < NAME: (["_","a"-"z"])+ >
+  | < NUMBER: (["+","-"])? ("0" | ["1"-"9"] (["0"-"9"])*) >
+  | < PLUS: "+" > | < MINUS: "-" >
+}
+
+Object document() :
+{ Object value; Token name; }
+{
+    value=value()
+    ( "->" name=name() ";" { insert(constants, name, value); } value=value() )*
+    <EOF> { return value; }
+}
+
+Token name() :
+{ Token token; }
+{
+    (token=<NAME> | token=<BEGIN> | token=<END> | token=<MOD> | token=<CONCAT>) { return token; }
+}
+
+Object value() :
+{ Object value; Token number; }
+{
+    ( number=<NUMBER> { value = new BigInteger(number.image); }
+    | value=array() | value=dictionary() | value=expression() ) { return value; }
+}
+
+Object array() :
+{ List<Object> items = new ArrayList<>(); Object item; }
+{
+    "#(" [ item=value() { items.add(item); } ( "," item=value() { items.add(item); } )* ] ")"
+    { return items; }
+}
+
+Object dictionary() :
+{ Map<String, Object> entries = new LinkedHashMap<>(); Token key; Object item; }
+{
+    <BEGIN> ( LOOKAHEAD(2) key=name() ":=" item=value() ";" { insert(entries, key, item); } )* <END>
+    { return entries; }
+}
+
+Object operand() :
+{ Object item; Token key; }
+{
+    ( LOOKAHEAD(<BEGIN> (name())? (":=" | <END>)) item=dictionary()
+    | key=name() { item=resolve(key); }
+    | item=value() ) { return item; }
+}
+
+Object expression() :
+{ Token op; Object left; Object right; }
+{
+    "$[" (op=<PLUS> | op=<MINUS> | op=<MOD> | op=<CONCAT>) left=operand() right=operand() "]"
+    { return Operations.apply(op, left, right); }
+}
